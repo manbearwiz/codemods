@@ -29,5 +29,4 @@ The transform paths, such as `src/ts-satisfies.ts`, are what people pass to `jsc
 
 1. Create `packages/<name>` with a `package.json` like the existing ones.
 2. Add the name to the matrix in `.github/workflows/release.yml`.
-3. Add a coverage threshold in `vitest.config.ts`.
-4. Publish the first version by hand, then add `manbearwiz/codemods` and `release.yml` as its trusted publisher on npm.
+3. Publish the first version by hand, then add `manbearwiz/codemods` and `release.yml` as its trusted publisher on npm.
