@@ -26,5 +26,11 @@
   ],
   "dependencies": {
     "jscodeshift": "^17.4.1"
+  },
+  "release": {
+    "extends": "semantic-release-monorepo",
+    "branches": [
+      "main"
+    ]
   }
 }
