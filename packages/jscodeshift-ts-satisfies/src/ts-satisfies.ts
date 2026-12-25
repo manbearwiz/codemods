@@ -105,7 +105,7 @@ export default function transform(
     root.find(j.ObjectExpression),
     root.find(j.ArrayExpression, (node) => !!node.elements.length),
     root.find(j.StringLiteral),
-  ].forEach((expressionCollection) =>
+  ].forEach((expressionCollection) => {
     expressionCollection
       .map((x) => x.parent as ASTPath<ASTNode>)
       .forEach(({ node, parent }) => {
@@ -145,8 +145,8 @@ export default function transform(
           );
           node.id.typeAnnotation = null;
         }
-      }),
-  );
+      });
+  });
 
   return root.toSource();
 }

@@ -113,7 +113,9 @@ export default function transform(file: FileInfo, api: API) {
       .forEach((declaration) => {
         j(declaration)
           .find(j.ImportSpecifier, { imported: { name: importSpecifier } })
-          .forEach((specifier) => specifier.prune());
+          .forEach((specifier) => {
+            specifier.prune();
+          });
 
         if (!declaration.node.specifiers?.length) {
           declaration.prune();
@@ -138,21 +140,25 @@ export default function transform(file: FileInfo, api: API) {
         .forEach((path) => {
           j(path)
             .find(j.CallExpression, pipeWithTakeUntil)
-            .forEach(({ node }) => replaceTakeUntil(node));
+            .forEach(({ node }) => {
+              replaceTakeUntil(node);
+            });
         });
 
       j(classPath)
         .find(j.ClassProperty, { value: pipeWithTakeUntil })
-        .forEach(
-          ({ node }) =>
-            j.CallExpression.assert(node.value) && replaceTakeUntil(node.value),
-        );
+        .forEach(({ node }) => {
+          j.CallExpression.assert(node.value);
+          replaceTakeUntil(node.value as CallExpression);
+        });
 
       const needsDestroyRef = j(classPath).find(
         j.CallExpression,
         pipeWithTakeUntil,
       );
-      needsDestroyRef.forEach(({ node }) => replaceTakeUntil(node, true));
+      needsDestroyRef.forEach(({ node }) => {
+        replaceTakeUntil(node, true);
+      });
 
       destroyPropertyNames.forEach((destroyPropertyName) => {
         j(classPath)
