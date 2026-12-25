@@ -129,6 +129,12 @@ const name = lastValueFrom(
 
 When calling `subscribe` on an observable with a single value, the codemod will replace it with `firstValueFrom`.
 
+A subscription is left as it is when a promise can't stand in for it:
+
+- It is passed anything other than inline functions, such as an observer object.
+- It is passed a `complete` callback.
+- Its return value is used, for example to call `unsubscribe`.
+
 Before:
 
 ```ts

@@ -1,8 +1,16 @@
 import { applyTransform } from 'jscodeshift/src/testUtils';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import * as transform from './first-value-from';
 
 const t = (source: string) => applyTransform(transform, {}, { source }, {});
+
+const expectTransform = vi.defineHelper((input: string, expected: string) => {
+  // recast prints the line endings of the current OS
+  expect(t(input).replaceAll('\r\n', '\n')).toBe(expected.trim());
+});
+const expectUnchanged = vi.defineHelper((input: string) => {
+  expectTransform(input, input);
+});
 
 describe('first-value-from transformation', () => {
   it('transforms simple toPromise() with take(1)', () => {
@@ -337,5 +345,150 @@ store.name$.pipe(take(1)).subscribe(function (x) {
         expect(x).toEqual("foo");
       });"
     `);
+  });
+
+  it('leaves subscriptions with an observer object alone', () => {
+    expectUnchanged(`
+import { take } from "rxjs/operators";
+
+user$.pipe(take(1)).subscribe({ next: (x) => use(x), error: (e) => log(e) });
+`);
+  });
+
+  it('leaves subscriptions with a complete callback alone', () => {
+    expectUnchanged(`
+import { take } from "rxjs/operators";
+
+user$.pipe(take(1)).subscribe((x) => use(x), (e) => log(e), () => done());
+`);
+  });
+
+  it('leaves subscriptions with an argument that may be an observer alone', () => {
+    expectUnchanged(`
+import { take } from "rxjs/operators";
+
+user$.pipe(take(1)).subscribe(this.state$);
+`);
+  });
+
+  it('leaves subscriptions whose return value is used alone', () => {
+    expectUnchanged(`
+import { take } from "rxjs/operators";
+
+const sub = user$.pipe(take(1)).subscribe((x) => use(x));
+sub.unsubscribe();
+`);
+  });
+
+  it('converts subscriptions with an error callback', () => {
+    expectTransform(
+      `
+import { take } from "rxjs/operators";
+
+user$.pipe(take(1)).subscribe((x) => use(x), (e) => log(e));
+`,
+      `
+import { firstValueFrom } from "rxjs";
+
+firstValueFrom(user$).then((x) => use(x), (e) => log(e));
+`,
+    );
+  });
+
+  it('removes an unused operator imported from rxjs', () => {
+    expectTransform(
+      `
+import { map, take } from "rxjs";
+
+const x = user$.pipe(map(f), take(1)).toPromise();
+`,
+      `
+import { map, firstValueFrom } from "rxjs";
+
+const x = firstValueFrom(user$.pipe(map(f)));
+`,
+    );
+  });
+
+  it('keeps an operator that is still used', () => {
+    expectTransform(
+      `
+import { take } from "rxjs/operators";
+
+const x = user$.pipe(take(1)).toPromise();
+const y = user$.pipe(take(2));
+`,
+      `
+import { firstValueFrom } from "rxjs";
+import { take } from "rxjs/operators";
+
+const x = firstValueFrom(user$);
+const y = user$.pipe(take(2));
+`,
+    );
+  });
+
+  it('keeps a namespace import of the operators', () => {
+    expectTransform(
+      `
+import * as ops from "rxjs/operators";
+
+const x = user$.pipe(ops.map(f)).toPromise();
+`,
+      `
+import { lastValueFrom } from "rxjs";
+import * as ops from "rxjs/operators";
+
+const x = lastValueFrom(user$.pipe(ops.map(f)));
+`,
+    );
+  });
+
+  it('does not add functions to a type-only import', () => {
+    expectTransform(
+      `
+import type { Observable } from "rxjs";
+
+const load = (o: Observable<number>) => o.toPromise();
+`,
+      `
+import { lastValueFrom } from "rxjs";
+import type { Observable } from "rxjs";
+
+const load = (o: Observable<number>) => lastValueFrom(o);
+`,
+    );
+  });
+
+  it('does not add functions to a namespace import', () => {
+    expectTransform(
+      `
+import * as rxjs from "rxjs";
+
+const x = rxjs.of(1).toPromise();
+`,
+      `
+import { lastValueFrom } from "rxjs";
+import * as rxjs from "rxjs";
+
+const x = lastValueFrom(rxjs.of(1));
+`,
+    );
+  });
+
+  it('does not import Observable twice', () => {
+    expectTransform(
+      `
+import type { Observable } from "rxjs";
+
+const x = user$.toPromise<User>();
+`,
+      `
+import { lastValueFrom } from "rxjs";
+import type { Observable } from "rxjs";
+
+const x = lastValueFrom(user$ as Observable<User>);
+`,
+    );
   });
 });
