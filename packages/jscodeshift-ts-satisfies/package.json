@@ -25,6 +25,6 @@
     "!src/**/*.spec.ts"
   ],
   "dependencies": {
-    "jscodeshift": "^17.3.0"
+    "jscodeshift": "^17.4.1"
   }
 }
