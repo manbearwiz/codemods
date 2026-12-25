@@ -1,9 +1,9 @@
 # jscodeshift-rxjs-first-value-from
 
 [![npm](https://img.shields.io/npm/v/jscodeshift-rxjs-first-value-from?style=flat-square)](https://www.npmjs.com/package/jscodeshift-rxjs-first-value-from?activeTab=versions)
-[![NPM](https://img.shields.io/npm/l/jscodeshift-rxjs-first-value-from?style=flat-square)](https://raw.githubusercontent.com/manbearwiz/jscodeshift-rxjs-first-value-from/master/LICENSE)
+[![NPM](https://img.shields.io/npm/l/jscodeshift-rxjs-first-value-from?style=flat-square)](https://github.com/manbearwiz/codemods/blob/main/LICENSE)
 [![npm](https://img.shields.io/npm/dt/jscodeshift-rxjs-first-value-from?style=flat-square)](https://www.npmjs.com/package/jscodeshift-rxjs-first-value-from)
-[![GitHub issues](https://img.shields.io/github/issues/manbearwiz/jscodeshift-rxjs-first-value-from?style=flat-square)](https://github.com/manbearwiz/jscodeshift-rxjs-first-value-from/issues)
+[![GitHub issues](https://img.shields.io/github/issues/manbearwiz/codemods?style=flat-square)](https://github.com/manbearwiz/codemods/issues)
 [![semantic-release: angular](https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release&style=flat-square)](https://github.com/semantic-release/semantic-release)
 
 This codemod automates the migration from RxJS’s deprecated `.toPromise()` method to `firstValueFrom` and `lastValueFrom`. Promises piped with `take(1)` or `first()` are replaced with `firstValueFrom`, while other cases default to `lastValueFrom`. Import statements are also updated to include the new functions and remove unused imports.
@@ -139,7 +139,7 @@ firstValueFrom(getUser().pipe(map((user) => user.name))).then((name) => console.
 
 This repository includes a suite of unit tests to ensure the codemod behaves as expected across a variety of cases.
 
-To run the tests, install the dependencies and use `vitest`:
+To run the tests, install the dependencies and use `vitest` from the root of the repository:
 
 ```sh
 npm install

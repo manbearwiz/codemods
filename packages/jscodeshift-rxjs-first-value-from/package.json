@@ -5,12 +5,13 @@
   "author": "Kevin Brey",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/manbearwiz/jscodeshift-rxjs-first-value-from/issues"
+    "url": "https://github.com/manbearwiz/codemods/issues"
   },
-  "homepage": "https://github.com/manbearwiz/jscodeshift-rxjs-first-value-from#readme",
+  "homepage": "https://github.com/manbearwiz/codemods/tree/main/packages/jscodeshift-rxjs-first-value-from#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/manbearwiz/jscodeshift-rxjs-first-value-from.git"
+    "url": "git+https://github.com/manbearwiz/codemods.git",
+    "directory": "packages/jscodeshift-rxjs-first-value-from"
   },
   "keywords": [
     "jscodeshift",
@@ -18,42 +19,11 @@
     "firstValueFrom",
     "lastValueFrom"
   ],
-  "scripts": {
-    "test": "vitest run",
-    "coverage": "vitest run --coverage",
-    "test:watch": "vitest --watch --coverage --ui",
-    "build": "tsc",
-    "prepublish": "npm run build",
-    "semantic-release": "semantic-release",
-    "lint": "npx @biomejs/biome check",
-    "lint:fix": "npx @biomejs/biome check --write"
-  },
+  "files": [
+    "src",
+    "!src/**/*.spec.ts"
+  ],
   "dependencies": {
-    "jscodeshift": "^17.0.0"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "^2.5.6",
-    "@commitlint/cli": "^20.1.0",
-    "@commitlint/config-angular": "^21.0.2",
-    "@tsconfig/recommended": "^1.0.2",
-    "@tsconfig/strictest": "^2.0.1",
-    "@types/jscodeshift": "^17.3.0",
-    "@types/node": "^26.6.2",
-    "@vitest/coverage-v8": "^3.1.4",
-    "@vitest/ui": "^3.1.4",
-    "happy-dom": "^20.11.1",
-    "lefthook": "^1.7.16",
-    "semantic-release": "^25.0.8",
-    "typescript": "^5.1.6",
-    "vitest": "^3.1.4",
-    "vitest-tiny-reporter": "^1.2.0"
-  },
-  "overrides": {
-    "ast-types": "^0.16.1"
-  },
-  "release": {
-    "branches": [
-      "main"
-    ]
+    "jscodeshift": "^17.3.0"
   }
 }

@@ -1,52 +1,31 @@
 {
   "name": "jscodeshift-take-until-destroyed",
   "version": "0.0.0-development",
-  "description": "A jscodeshift codemod to transform take(1) and toPromise() to firstValueFrom()",
+  "description": "A jscodeshift codemod to replace takeUntil with Angular's takeUntilDestroyed",
   "author": "Kevin Brey",
   "license": "MIT",
   "bugs": {
-    "url": "https://github.com/manbearwiz/jscodeshift-take-until-destroyed/issues"
+    "url": "https://github.com/manbearwiz/codemods/issues"
   },
-  "homepage": "https://github.com/manbearwiz/jscodeshift-take-until-destroyed#readme",
+  "homepage": "https://github.com/manbearwiz/codemods/tree/main/packages/jscodeshift-take-until-destroyed#readme",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/manbearwiz/jscodeshift-take-until-destroyed.git"
+    "url": "git+https://github.com/manbearwiz/codemods.git",
+    "directory": "packages/jscodeshift-take-until-destroyed"
   },
-  "keywords": ["jscodeshift", "rxjs", "firstValueFrom", "lastValueFrom"],
-  "scripts": {
-    "test": "vitest run",
-    "coverage": "vitest run --coverage",
-    "test:watch": "vitest --watch --coverage --ui",
-    "build": "tsc",
-    "prepublish": "npm run build",
-    "semantic-release": "semantic-release",
-    "lint": "npx @biomejs/biome check",
-    "lint:fix": "npx @biomejs/biome check --write"
-  },
+  "keywords": [
+    "jscodeshift",
+    "angular",
+    "rxjs",
+    "takeUntil",
+    "takeUntilDestroyed",
+    "codemod"
+  ],
+  "files": [
+    "src",
+    "!src/**/*.spec.ts"
+  ],
   "dependencies": {
-    "jscodeshift": "^17.1.1"
-  },
-  "devDependencies": {
-    "@biomejs/biome": "1.9.4",
-    "@commitlint/cli": "^19.0.3",
-    "@commitlint/config-angular": "^19.0.3",
-    "@tsconfig/recommended": "^1.0.8",
-    "@tsconfig/strictest": "^2.0.1",
-    "@types/jscodeshift": "^17.3.0",
-    "@types/node": "^22.6.1",
-    "@vitest/coverage-v8": "^3.1.2",
-    "@vitest/ui": "^3.1.2",
-    "happy-dom": "^20.0.10",
-    "lefthook": "^1.7.16",
-    "semantic-release": "^24.2.0",
-    "typescript": "^5.1.6",
-    "vitest": "^3.1.2",
-    "vitest-tiny-reporter": "^1.0.5"
-  },
-  "overrides": {
-    "ast-types": "^0.16.1"
-  },
-  "release": {
-    "branches": ["main"]
+    "jscodeshift": "^17.3.0"
   }
 }

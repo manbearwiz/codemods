@@ -1,9 +1,9 @@
 # jscodeshift-take-until-destroyed
 
 [![npm](https://img.shields.io/npm/v/jscodeshift-take-until-destroyed?style=flat-square)](https://www.npmjs.com/package/jscodeshift-take-until-destroyed?activeTab=versions)
-[![NPM](https://img.shields.io/npm/l/jscodeshift-take-until-destroyed?style=flat-square)](https://raw.githubusercontent.com/manbearwiz/jscodeshift-take-until-destroyed/master/LICENSE)
+[![NPM](https://img.shields.io/npm/l/jscodeshift-take-until-destroyed?style=flat-square)](https://github.com/manbearwiz/codemods/blob/main/LICENSE)
 [![npm](https://img.shields.io/npm/dt/jscodeshift-take-until-destroyed?style=flat-square)](https://www.npmjs.com/package/jscodeshift-take-until-destroyed)
-[![GitHub issues](https://img.shields.io/github/issues/manbearwiz/jscodeshift-take-until-destroyed?style=flat-square)](https://github.com/manbearwiz/jscodeshift-take-until-destroyed/issues)
+[![GitHub issues](https://img.shields.io/github/issues/manbearwiz/codemods?style=flat-square)](https://github.com/manbearwiz/codemods/issues)
 [![semantic-release: angular](https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release&style=flat-square)](https://github.com/semantic-release/semantic-release)
 
 This codemod automates the migration to Angular's new `takeUntilDestroyed` operator. It replaces `takeUntil` with `takeUntilDestroyed`, removes the destroyed notifier argument, and adds a `DestroyRef` when required.
@@ -130,7 +130,7 @@ export class MyComponent {
 
 This repository includes a suite of unit tests to ensure consistent behavior across cases.
 
-Run tests with:
+Run tests from the root of the repository with:
 
 ```bash
 npm install

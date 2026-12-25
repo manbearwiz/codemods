@@ -1,9 +1,9 @@
 # jscodeshift-ts-satisfies
 
 [![npm](https://img.shields.io/npm/v/jscodeshift-ts-satisfies?style=flat-square)](https://www.npmjs.com/package/jscodeshift-ts-satisfies?activeTab=versions)
-[![NPM](https://img.shields.io/npm/l/jscodeshift-ts-satisfies?style=flat-square)](https://raw.githubusercontent.com/manbearwiz/jscodeshift-ts-satisfies/master/LICENSE)
+[![NPM](https://img.shields.io/npm/l/jscodeshift-ts-satisfies?style=flat-square)](https://github.com/manbearwiz/codemods/blob/main/LICENSE)
 [![npm](https://img.shields.io/npm/dt/jscodeshift-ts-satisfies?style=flat-square)](https://www.npmjs.com/package/jscodeshift-ts-satisfies)
-[![GitHub issues](https://img.shields.io/github/issues/manbearwiz/jscodeshift-ts-satisfies?style=flat-square)](https://github.com/manbearwiz/jscodeshift-ts-satisfies/issues)
+[![GitHub issues](https://img.shields.io/github/issues/manbearwiz/codemods?style=flat-square)](https://github.com/manbearwiz/codemods/issues)
 [![semantic-release: angular](https://img.shields.io/badge/semantic--release-angular-e10079?logo=semantic-release&style=flat-square)](https://github.com/semantic-release/semantic-release)
 
 **jscodeshift-ts-satisfies** is a codemod for [jscodeshift](https://github.com/facebook/jscodeshift) that transforms type annotations to use the `satisfies` keyword available in TypeScript 4.9 and later.
