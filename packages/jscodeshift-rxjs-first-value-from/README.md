@@ -58,16 +58,21 @@ When calling `toPromise` on a pipe containing `take(1)` or `first()` the codemod
 Before:
 
 ```ts
-import { take, map } from "rxjs/operators";
+import { take, map } from 'rxjs/operators';
 
-const name = getUser().pipe(map((user) => user.name), take(1)).toPromise();
+const name = getUser()
+  .pipe(
+    map((user) => user.name),
+    take(1),
+  )
+  .toPromise();
 ```
 
 After running the codemod:
 
 ```ts
-import { firstValueFrom } from "rxjs";
-import { map } from "rxjs/operators";
+import { firstValueFrom } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 const name = firstValueFrom(getUser().pipe(map((user) => user.name)));
 ```
@@ -79,16 +84,18 @@ When calling `toPromise` on a pipe without `take(1)` or `first()` the codemod wi
 Before:
 
 ```ts
-import { map } from "rxjs/operators";
+import { map } from 'rxjs/operators';
 
-const name = getUser().pipe(map((user) => user.name)).toPromise();
+const name = getUser()
+  .pipe(map((user) => user.name))
+  .toPromise();
 ```
 
 After running the codemod:
 
 ```ts
-import { lastValueFrom } from "rxjs";
-import { map } from "rxjs/operators";
+import { lastValueFrom } from 'rxjs';
+import { map } from 'rxjs/operators';
 
 const name = lastValueFrom(getUser().pipe(map((user) => user.name)));
 ```
@@ -100,18 +107,22 @@ When calling `toPromise` with a type argument, the codemod will cast the observa
 Before:
 
 ```ts
-import { map } from "rxjs/operators";
+import { map } from 'rxjs/operators';
 
-const name = getUser().pipe(map((user) => user.name)).toPromise<string>();
+const name = getUser()
+  .pipe(map((user) => user.name))
+  .toPromise<string>();
 ```
 
 After running the codemod:
 
 ```ts
-import { lastValueFrom } from "rxjs";
-import { map } from "rxjs/operators";
+import { lastValueFrom } from 'rxjs';
+import { map } from 'rxjs/operators';
 
-const name = lastValueFrom(getUser().pipe(map((user) => user.name)) as Observable<string>);
+const name = lastValueFrom(
+  getUser().pipe(map((user) => user.name)) as Observable<string>,
+);
 ```
 
 #### `subscribe` to `firstValueFrom`
@@ -121,18 +132,25 @@ When calling `subscribe` on an observable with a single value, the codemod will 
 Before:
 
 ```ts
-import { map } from "rxjs/operators";
+import { map } from 'rxjs/operators';
 
-getUser().pipe(map((user) => user.name), take(1)).subscribe((name) => console.log(name));
+getUser()
+  .pipe(
+    map((user) => user.name),
+    take(1),
+  )
+  .subscribe((name) => console.log(name));
 ```
 
 After running the codemod:
 
 ```ts
-import { firstValueFrom } from "rxjs";
-import { map } from "rxjs/operators";
+import { firstValueFrom } from 'rxjs';
+import { map } from 'rxjs/operators';
 
-firstValueFrom(getUser().pipe(map((user) => user.name))).then((name) => console.log(name));
+firstValueFrom(getUser().pipe(map((user) => user.name))).then((name) =>
+  console.log(name),
+);
 ```
 
 ## Running Unit Tests

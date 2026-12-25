@@ -79,7 +79,9 @@ export class MyComponent implements OnInit {
   private readonly destroyRef = inject(DestroyRef);
 
   ngOnInit(): void {
-    this.obs$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe((x) => console.log(x));
+    this.obs$
+      .pipe(takeUntilDestroyed(this.destroyRef))
+      .subscribe((x) => console.log(x));
   }
 }
 ```
