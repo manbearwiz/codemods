@@ -1,86 +1,138 @@
 import type {
   API,
+  ASTNode,
+  ASTPath,
   CallExpression,
-  Expression,
+  ClassDeclaration,
   FileInfo,
-  SpreadElement,
   TSExpressionWithTypeArguments,
 } from 'jscodeshift';
 
 export default function transform(file: FileInfo, api: API) {
   const j = api.jscodeshift;
   const root = j(file.source);
-  const destroyPropertyNames = new Set<string>();
 
-  const pipeWithTakeUntil = {
-    callee: { property: { name: 'pipe' } },
-    arguments: (args: (SpreadElement | Expression)[]) =>
-      args.some(
-        (arg) =>
-          j.CallExpression.check(arg) &&
-          j.Identifier.check(arg.callee) &&
-          arg.callee.name === 'takeUntil' &&
-          arg.arguments.length === 1 &&
-          j.MemberExpression.check(arg.arguments[0]) &&
-          j.ThisExpression.check(arg.arguments[0].object),
-      ),
-  } as const;
-
-  function replaceTakeUntil(pipeNode: CallExpression, addDestroyRef = false) {
+  /** Returns `name` when the node is `takeUntil(this.name)`. */
+  function getNotifierName(node: ASTNode) {
     if (
-      j.CallExpression.check(pipeNode) &&
-      j.CallExpression.check(pipeNode.arguments[0]) &&
-      j.MemberExpression.check(pipeNode.callee) &&
-      j.Identifier.check(pipeNode.callee.property) &&
-      pipeNode.callee.property.name === 'pipe'
+      j.CallExpression.check(node) &&
+      j.Identifier.check(node.callee) &&
+      node.callee.name === 'takeUntil' &&
+      node.arguments.length === 1
     ) {
-      const takeUntilNode = pipeNode.arguments.find(
-        (arg): arg is CallExpression =>
-          j.CallExpression.check(arg) &&
-          j.Identifier.check(arg.callee) &&
-          arg.callee.name === 'takeUntil',
-      );
-      const arg = takeUntilNode?.arguments[0];
+      const [arg] = node.arguments;
       if (
         j.MemberExpression.check(arg) &&
-        j.Identifier.check(arg.property) &&
         j.ThisExpression.check(arg.object) &&
-        j.Identifier.check(takeUntilNode?.callee) &&
-        takeUntilNode.callee.name === 'takeUntil'
+        j.Identifier.check(arg.property)
       ) {
-        takeUntilNode.callee.name = 'takeUntilDestroyed';
-        takeUntilNode.arguments = addDestroyRef
-          ? [j.memberExpression(j.thisExpression(), j.identifier('destroyRef'))]
-          : [];
-        destroyPropertyNames.add(arg.property.name);
         return arg.property.name;
       }
     }
     return null;
   }
 
-  function addImport(
-    root: ReturnType<typeof j>,
-    importPath: string,
-    importSpecifier: string,
-    afterImportPath?: string,
+  /** Finds each `takeUntil(this.name)` passed directly to a `pipe` call. */
+  function findTakeUntils(classPath: ASTPath<ClassDeclaration>) {
+    return j(classPath)
+      .find(j.CallExpression)
+      .filter(
+        (path) =>
+          getNotifierName(path.node) !== null &&
+          j.match(path.parent, {
+            // @ts-expect-error: the filter type does not allow partial nodes
+            callee: { property: { name: 'pipe' } },
+          }),
+      );
+  }
+
+  /** Finds the `this.name.next()` style statements in `ngOnDestroy`. */
+  function findCleanups(classPath: ASTPath<ClassDeclaration>, name: string) {
+    return j(classPath)
+      .find(j.ClassMethod, { key: { name: 'ngOnDestroy' } })
+      .find(j.ExpressionStatement, {
+        expression: {
+          callee: {
+            object: { object: { type: 'ThisExpression' }, property: { name } },
+          },
+        },
+      })
+      .filter((path) => j.ClassMethod.check(path.parent.parent.node));
+  }
+
+  /** Finds the `this.name = new Subject()` statements in the constructor. */
+  function findAssignments(classPath: ASTPath<ClassDeclaration>, name: string) {
+    return j(classPath)
+      .find(j.ClassMethod, { key: { name: 'constructor' } })
+      .find(j.ExpressionStatement, {
+        expression: {
+          type: 'AssignmentExpression',
+          left: { object: { type: 'ThisExpression' }, property: { name } },
+          right: { type: 'NewExpression' },
+        },
+      });
+  }
+
+  /**
+   * A notifier can only be replaced when it signals destruction and nothing
+   * else. Every use has to be one that this transform rewrites or removes.
+   */
+  function isDestroyNotifier(
+    classPath: ASTPath<ClassDeclaration>,
+    name: string,
   ) {
+    const uses = j(classPath).find(j.MemberExpression, {
+      object: { type: 'ThisExpression' },
+      property: { name },
+    }).length;
+    const takeUntils = findTakeUntils(classPath).filter(
+      (path) => getNotifierName(path.node) === name,
+    ).length;
+    const cleanups = findCleanups(classPath, name).length;
+    const assignments = findAssignments(classPath, name).length;
+
+    return cleanups > 0 && uses === takeUntils + cleanups + assignments;
+  }
+
+  /**
+   * `takeUntilDestroyed()` can only find the `DestroyRef` by itself while the
+   * class is being constructed, which excludes callbacks that run later.
+   */
+  function isInInjectionContext(path: ASTPath): boolean {
+    const { parent } = path;
+    if (j.ClassMethod.check(parent.node)) {
+      return j.match(parent, {
+        // @ts-expect-error: the filter type does not allow partial nodes
+        key: { name: 'constructor' },
+      });
+    }
+    return (
+      j.ClassProperty.check(parent.node) ||
+      (!j.Function.check(parent.node) && isInInjectionContext(parent))
+    );
+  }
+
+  function addImport(importPath: string, importSpecifier: string) {
     const importDeclaration = root.find(j.ImportDeclaration, {
       source: { value: importPath },
     });
 
     if (!importDeclaration.length) {
-      const importStatement = j.importDeclaration(
-        [j.importSpecifier(j.identifier(importSpecifier))],
-        j.literal(importPath),
-      );
-
-      const afterImport = root.find(j.ImportDeclaration, {
-        source: afterImportPath ? { value: afterImportPath } : {},
+      const angularImports = root.find(j.ImportDeclaration, {
+        source: { value: '@angular/core' },
       });
-      if (afterImport.length) {
-        afterImport.at(afterImport.length - 1).insertAfter(importStatement);
-      }
+      const imports = angularImports.length
+        ? angularImports
+        : root.find(j.ImportDeclaration).at(0);
+
+      imports
+        .at(-1)
+        .insertAfter(
+          j.importDeclaration(
+            [j.importSpecifier(j.identifier(importSpecifier))],
+            j.literal(importPath),
+          ),
+        );
     } else {
       importDeclaration.forEach((path) => {
         if (
@@ -103,22 +155,28 @@ export default function transform(file: FileInfo, api: API) {
     }
   }
 
-  function removeImport(
-    root: ReturnType<typeof j>,
-    importPath: string,
-    importSpecifier: string,
-  ) {
+  /** Removes an import unless something in the file still refers to it. */
+  function removeUnusedImport(importPath: string, importSpecifier: string) {
     root
       .find(j.ImportDeclaration, { source: { value: importPath } })
       .forEach((declaration) => {
-        j(declaration)
+        const unused = j(declaration)
           .find(j.ImportSpecifier, { imported: { name: importSpecifier } })
-          .forEach((specifier) => {
+          .filter(
+            ({ node }) =>
+              !root
+                .find(j.Identifier, { name: `${node.local?.name}` })
+                .some((path) => !j.ImportSpecifier.check(path.parent.node)),
+          );
+
+        if (unused.length) {
+          unused.forEach((specifier) => {
             specifier.prune();
           });
 
-        if (!declaration.node.specifiers?.length) {
-          declaration.prune();
+          if (!declaration.node.specifiers?.length) {
+            declaration.prune();
+          }
         }
       });
   }
@@ -127,130 +185,70 @@ export default function transform(file: FileInfo, api: API) {
     .find(j.ClassDeclaration, {
       superClass: null,
       implements: (impls) =>
-        impls?.some(
-          (impl) =>
-            j.TSExpressionWithTypeArguments.check(impl) &&
-            j.Identifier.check(impl.expression) &&
-            impl.expression.name === 'OnDestroy',
-        ) ?? false,
+        !!(impls as TSExpressionWithTypeArguments[] | undefined)?.some(
+          ({ expression }) =>
+            j.Identifier.check(expression) && expression.name === 'OnDestroy',
+        ),
     })
     .forEach((classPath) => {
+      const takeUntils = findTakeUntils(classPath);
+      const notifiers = new Set(
+        takeUntils
+          .nodes()
+          .map((node) => `${getNotifierName(node)}`)
+          .filter((name) => isDestroyNotifier(classPath, name)),
+      );
+
+      if (!notifiers.size) {
+        return;
+      }
+
+      let needsDestroyRef = false;
+      takeUntils
+        .filter(({ node }) => notifiers.has(`${getNotifierName(node)}`))
+        .forEach((path: ASTPath<CallExpression>) => {
+          path.node.callee = j.identifier('takeUntilDestroyed');
+          if (isInInjectionContext(path)) {
+            path.node.arguments = [];
+          } else {
+            path.node.arguments = [
+              j.memberExpression(
+                j.thisExpression(),
+                j.identifier('destroyRef'),
+              ),
+            ];
+            needsDestroyRef = true;
+          }
+        });
+
+      notifiers.forEach((name) => {
+        findAssignments(classPath, name).remove();
+        findCleanups(classPath, name).remove();
+        j(classPath).find(j.ClassProperty, { key: { name } }).remove();
+      });
+
       j(classPath)
         .find(j.ClassMethod, { key: { name: 'constructor' } })
-        .forEach((path) => {
-          j(path)
-            .find(j.CallExpression, pipeWithTakeUntil)
-            .forEach(({ node }) => {
-              replaceTakeUntil(node);
-            });
-        });
+        .filter(({ node }) => !node.params.length && !node.body.body.length)
+        .remove();
 
-      j(classPath)
-        .find(j.ClassProperty, { value: pipeWithTakeUntil })
-        .forEach(({ node }) => {
-          j.CallExpression.assert(node.value);
-          replaceTakeUntil(node.value as CallExpression);
-        });
+      const emptyOnDestroy = j(classPath)
+        .find(j.ClassMethod, { key: { name: 'ngOnDestroy' } })
+        .filter(({ node }) => !node.body.body.length);
 
-      const needsDestroyRef = j(classPath).find(
-        j.CallExpression,
-        pipeWithTakeUntil,
-      );
-      needsDestroyRef.forEach(({ node }) => {
-        replaceTakeUntil(node, true);
-      });
+      if (emptyOnDestroy.length) {
+        emptyOnDestroy.remove();
+        classPath.node.implements = (
+          classPath.node.implements as TSExpressionWithTypeArguments[]
+        ).filter(
+          ({ expression }) =>
+            !(
+              j.Identifier.check(expression) && expression.name === 'OnDestroy'
+            ),
+        );
+      }
 
-      destroyPropertyNames.forEach((destroyPropertyName) => {
-        j(classPath)
-          .find(j.ClassProperty, { key: { name: destroyPropertyName } })
-          .forEach((path) => {
-            let init = path.node.value;
-            path.prune();
-
-            if (!j.NewExpression.check(init)) {
-              j(classPath)
-                .find(j.ClassMethod, { key: { name: 'constructor' } })
-                .forEach((path) => {
-                  j(path)
-                    .find(j.ExpressionStatement, {
-                      expression: {
-                        type: 'AssignmentExpression',
-                        left: {
-                          type: 'MemberExpression',
-                          object: { type: 'ThisExpression' },
-                          property: {
-                            type: 'Identifier',
-                            name: destroyPropertyName,
-                          },
-                        },
-                        right: { type: 'NewExpression' },
-                      },
-                    })
-                    .forEach((path) => {
-                      if (
-                        j.AssignmentExpression.check(path.node.expression) &&
-                        path.node.expression.right
-                      ) {
-                        init = path.node.expression.right;
-                      }
-                      path.prune();
-                      if (!path.parent?.node.body.body.length) {
-                        path.parent.prune();
-                      }
-                    });
-                });
-            }
-
-            if (
-              j.NewExpression.check(init) &&
-              j.Identifier.check(init.callee) &&
-              init.callee.name === 'Subject'
-            ) {
-              const subjectUnused = !j(classPath).find(j.Identifier, {
-                name: 'Subject',
-              }).length;
-
-              if (subjectUnused) {
-                removeImport(root, 'rxjs', 'Subject');
-              }
-            }
-          });
-
-        j(classPath)
-          .find(j.ClassMethod, { key: { name: 'ngOnDestroy' } })
-          .forEach((path) => {
-            path.node.body.body = path.node.body.body.filter(
-              (stmt) =>
-                !(
-                  j.ExpressionStatement.check(stmt) &&
-                  j.CallExpression.check(stmt.expression) &&
-                  j.MemberExpression.check(stmt.expression.callee) &&
-                  j.MemberExpression.check(stmt.expression.callee.object) &&
-                  j.ThisExpression.check(
-                    stmt.expression.callee.object.object,
-                  ) &&
-                  j.Identifier.check(stmt.expression.callee.property) &&
-                  j.Identifier.check(stmt.expression.callee.object.property) &&
-                  destroyPropertyName ===
-                    stmt.expression.callee.object.property.name
-                ),
-            );
-            if (!path.node.body.body.length) {
-              path.prune();
-
-              classPath.node.implements =
-                classPath.node.implements?.filter(
-                  (impl): impl is TSExpressionWithTypeArguments =>
-                    j.TSExpressionWithTypeArguments.check(impl) &&
-                    j.Identifier.check(impl.expression) &&
-                    impl.expression.name !== 'OnDestroy',
-                ) ?? [];
-              removeImport(root, '@angular/core', 'OnDestroy');
-            }
-          });
-      });
-
-      if (needsDestroyRef.length) {
+      if (needsDestroyRef) {
         const hasDestroyRef = j(classPath).find(j.ClassProperty, {
           key: { name: 'destroyRef' },
         }).length;
@@ -266,20 +264,17 @@ export default function transform(file: FileInfo, api: API) {
           // biome-ignore lint/suspicious/noExplicitAny: types just seem to be wrong here
           (destroyRefProperty as any).readonly = true;
           classPath.node.body.body.unshift(destroyRefProperty);
-          addImport(root, '@angular/core', 'DestroyRef');
-          addImport(root, '@angular/core', 'inject');
+          addImport('@angular/core', 'DestroyRef');
+          addImport('@angular/core', 'inject');
         }
       }
 
-      if (destroyPropertyNames.size) {
-        addImport(
-          root,
-          '@angular/core/rxjs-interop',
-          'takeUntilDestroyed',
-          '@angular/core',
-        );
-        removeImport(root, 'rxjs/operators', 'takeUntil');
-      }
+      // Add imports first, so there is still an import to place them after.
+      addImport('@angular/core/rxjs-interop', 'takeUntilDestroyed');
+      removeUnusedImport('@angular/core', 'OnDestroy');
+      removeUnusedImport('rxjs', 'Subject');
+      removeUnusedImport('rxjs', 'takeUntil');
+      removeUnusedImport('rxjs/operators', 'takeUntil');
     });
 
   return root.toSource();

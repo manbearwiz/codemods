@@ -10,6 +10,7 @@ This codemod automates the migration to Angular's new `takeUntilDestroyed` opera
 
 - [Installation](#installation)
 - [Usage](#usage)
+  - [What is skipped](#what-is-skipped)
   - [Examples](#examples)
     - [`takeUntil(this.destroy$)` to `takeUntilDestroyed(this.destroyRef)`](#takeuntilthisdestroy-to-takeuntildestroyedthisdestroyref)
     - [`takeUntil(this.destroy$)` to `takeUntilDestroyed()`](#takeuntilthisdestroy-to-takeuntildestroyed)
@@ -40,6 +41,14 @@ Run the codemod using the `jscodeshift` CLI and specify the path to the files yo
 ```bash
 jscodeshift -t ./node_modules/jscodeshift-take-until-destroyed/src/take-until-destroyed.ts src
 ```
+
+### What is skipped
+
+A `Subject` is only replaced when all it does is signal that the class is being destroyed. It is left as it is when:
+
+- `ngOnDestroy` never calls it.
+- Anything else in the class uses it, such as a `reset()` method or `this.destroy$.asObservable()`.
+- The class extends another class or doesn't implement `OnDestroy`.
 
 ### Examples
 
