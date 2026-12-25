@@ -1,0 +1,52 @@
+{
+  "name": "jscodeshift-ts-satisfies",
+  "version": "0.0.0-development",
+  "description": "A jscodeshift codemod to transform type annotations to use TS4.9+ satisfies keyword",
+  "author": "Kevin Brey",
+  "license": "MIT",
+  "bugs": {
+    "url": "https://github.com/manbearwiz/jscodeshift-ts-satisfies/issues"
+  },
+  "homepage": "https://github.com/manbearwiz/jscodeshift-ts-satisfies#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/manbearwiz/jscodeshift-ts-satisfies.git"
+  },
+  "keywords": ["jscodeshift", "typescript", "ts", "satisfies", "codemod"],
+  "scripts": {
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "test:watch": "vitest --watch --coverage --ui",
+    "build": "tsc",
+    "prepublish": "npm run build",
+    "semantic-release": "semantic-release",
+    "lint": "npx @biomejs/biome check",
+    "lint:fix": "npx @biomejs/biome check --write"
+  },
+  "dependencies": {
+    "jscodeshift": "^17.3.0"
+  },
+  "devDependencies": {
+    "@biomejs/biome": "1.9.4",
+    "@commitlint/cli": "^21.2.4",
+    "@commitlint/config-angular": "^20.0.0",
+    "@tsconfig/recommended": "^1.0.2",
+    "@tsconfig/strictest": "^2.0.1",
+    "@types/jscodeshift": "^17.3.0",
+    "@types/node": "^26.6.12",
+    "@vitest/coverage-v8": "^5.1.2",
+    "@vitest/ui": "^5.1.2",
+    "lefthook": "^1.7.16",
+    "semantic-release": "^26.0.2",
+    "typescript": "^5.1.6",
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2",
+    "vitest-tiny-reporter": "^2.0.0"
+  },
+  "overrides": {
+    "ast-types": "^0.16.1"
+  },
+  "release": {
+    "branches": ["main"]
+  }
+}
