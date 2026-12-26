@@ -140,6 +140,8 @@ export default function transform(file: FileInfo, api: API) {
         .forEach((path) => {
           j(path)
             .find(j.CallExpression, pipeWithTakeUntil)
+            // Callbacks run later, outside the injection context
+            .filter((call) => call.scope.node === path.node)
             .forEach(({ node }) => {
               replaceTakeUntil(node);
             });
