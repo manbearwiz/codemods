@@ -9,9 +9,7 @@
 This codemod automates the migration from RxJS’s deprecated `.toPromise()` method to `firstValueFrom` and `lastValueFrom`. Promises piped with `take(1)` or `first()` are replaced with `firstValueFrom`, while other cases default to `lastValueFrom`. Import statements are also updated to include the new functions and remove unused imports.
 
 - [jscodeshift-rxjs-first-value-from](#jscodeshift-rxjs-first-value-from)
-  - [Installation](#installation)
   - [Usage](#usage)
-    - [Options](#options)
     - [Examples](#examples)
       - [`toPromise` to `firstValueFrom`](#topromise-to-firstvaluefrom)
       - [`toPromise` to `lastValueFrom`](#topromise-to-lastvaluefrom)
@@ -21,33 +19,22 @@ This codemod automates the migration from RxJS’s deprecated `.toPromise()` met
   - [Contributing](#contributing)
   - [License](#license)
 
-## Installation
+## Usage
 
-To install the codemod, you can use `npm` or `yarn`.
+Run the codemod on the files or folders you want to change:
+
+```bash
+npx jscodeshift-rxjs-first-value-from src
+```
+
+Add `--dry --print` to preview the changes without saving them. Any other [jscodeshift option](https://github.com/facebook/jscodeshift#usage-cli) works too.
+
+To run it with `jscodeshift` yourself, install the package and pass the path to the transform:
 
 ```bash
 npm install --save-dev jscodeshift-rxjs-first-value-from
-# or
-yarn add --dev jscodeshift-rxjs-first-value-from
+npx jscodeshift -t node_modules/jscodeshift-rxjs-first-value-from/src/first-value-from.ts src
 ```
-
-You'll also need [jscodeshift](https://github.com/facebook/jscodeshift), the framework that powers this codemod.
-
-```bash
-npm install -g jscodeshift
-```
-
-## Usage
-
-To run the codemod, use the `jscodeshift` CLI and specify the path to the files you want to transform.
-
-```bash
-jscodeshift -t ./node_modules/jscodeshift-rxjs-first-value-from/src/first-value-from.ts src
-```
-
-### Options
-
-You can pass options to the codemod via `jscodeshift` if needed. This example is minimal in options, but you can extend or customize the script based on your project requirements.
 
 ### Examples
 

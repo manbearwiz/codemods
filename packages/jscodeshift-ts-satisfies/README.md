@@ -8,20 +8,21 @@
 
 **jscodeshift-ts-satisfies** is a codemod for [jscodeshift](https://github.com/facebook/jscodeshift) that transforms type annotations to use the `satisfies` keyword available in TypeScript 4.9 and later.
 
-## Installation
-
-Before using the codemod script, make sure you have **jscodeshift** installed. You can do this using the following command:
-
-```sh
-npm install -g jscodeshift jscodeshift-ts-satisfies
-```
-
 ## Usage
 
-To apply the codemod to all TypeScript files in the `stories` directory, you can use the following command:
+Run the codemod on the files or folders you want to change:
 
 ```sh
-jscodeshift -t node_modules/jscodeshift-ts-satisfies/src/ts-satisfies.ts stories/**/*.ts
+npx jscodeshift-ts-satisfies stories
+```
+
+Add `--dry --print` to preview the changes without saving them. Any other [jscodeshift option](https://github.com/facebook/jscodeshift#usage-cli) works too.
+
+To run it with `jscodeshift` yourself, install the package and pass the path to the transform:
+
+```sh
+npm install --save-dev jscodeshift-ts-satisfies
+npx jscodeshift -t node_modules/jscodeshift-ts-satisfies/src/ts-satisfies.ts stories
 ```
 
 ### Options
@@ -31,5 +32,5 @@ jscodeshift -t node_modules/jscodeshift-ts-satisfies/src/ts-satisfies.ts stories
 You have the option to specify the types that should undergo transformation using the `--types` flag. Here's an example:
 
 ```sh
-jscodeshift -t node_modules/jscodeshift-ts-satisfies/src/ts-satisfies.ts stories/**/*.ts --types=Meta --types=StoryObj --types=Story
+npx jscodeshift-ts-satisfies stories --types=Meta --types=StoryObj --types=Story
 ```

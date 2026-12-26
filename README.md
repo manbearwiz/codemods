@@ -8,6 +8,12 @@
 | [`jscodeshift-rxjs-first-value-from`](packages/jscodeshift-rxjs-first-value-from) | Replaces `toPromise()` with `firstValueFrom` or `lastValueFrom` |
 | [`jscodeshift-take-until-destroyed`](packages/jscodeshift-take-until-destroyed)   | Replaces `takeUntil` with Angular's `takeUntilDestroyed`        |
 
+Run one on your code with `npx`:
+
+```sh
+npx jscodeshift-ts-satisfies src
+```
+
 ## Development
 
 Use the Node version in `.nvmrc`, then:
