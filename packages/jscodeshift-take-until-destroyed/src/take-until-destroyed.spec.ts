@@ -253,6 +253,43 @@ export class MyComponent implements OnInit, OnDestroy {
     `);
   });
 
+  it('should pass destroyRef in callbacks inside the constructor', () => {
+    expect(
+      t(`
+import { Component, OnDestroy } from '@angular/core';
+import { takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+
+export class A implements OnDestroy {
+  destroy$ = new Subject<void>();
+
+  constructor() {
+    this.id$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.x$.pipe(takeUntil(this.destroy$)).subscribe();
+    });
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { Component, DestroyRef, inject } from '@angular/core';
+      import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+
+      export class A {
+        private readonly destroyRef = inject(DestroyRef);
+
+        constructor() {
+          this.id$.pipe(takeUntilDestroyed()).subscribe(() => {
+            this.x$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+          });
+        }
+      }"
+    `);
+  });
+
   it('should handle a mix of takeUntil and takeUntilDestroyed calls', () => {
     expect(
       t(`
