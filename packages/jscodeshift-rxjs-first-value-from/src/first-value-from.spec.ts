@@ -185,6 +185,67 @@ const user = getUser().pipe(take(1)).toPromise();
     `);
   });
 
+  it('does not add functions to a type-only import', () => {
+    expect(
+      t(`
+import type { Observable } from "rxjs";
+
+const load = (o: Observable<number>) => o.toPromise();
+const user = user$.toPromise<User>();
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { lastValueFrom } from "rxjs";
+      import type { Observable } from "rxjs";
+
+      const load = (o: Observable<number>) => lastValueFrom(o);
+      const user = lastValueFrom(user$ as Observable<User>);"
+    `);
+  });
+
+  it('does not add functions to a namespace import', () => {
+    expect(
+      t(`
+import * as rxjs from "rxjs";
+
+const x = rxjs.of(1).toPromise();
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { lastValueFrom } from "rxjs";
+      import * as rxjs from "rxjs";
+
+      const x = lastValueFrom(rxjs.of(1));"
+    `);
+  });
+
+  it('keeps a namespace import of the operators', () => {
+    expect(
+      t(`
+import * as ops from "rxjs/operators";
+
+const x = user$.pipe(ops.map(f)).toPromise();
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { lastValueFrom } from "rxjs";
+      import * as ops from "rxjs/operators";
+
+      const x = lastValueFrom(user$.pipe(ops.map(f)));"
+    `);
+  });
+
+  it('removes an unused operator imported from rxjs', () => {
+    expect(
+      t(`
+import { map, take } from "rxjs";
+
+const x = user$.pipe(map(f), take(1)).toPromise();
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { map, firstValueFrom } from "rxjs";
+
+      const x = firstValueFrom(user$.pipe(map(f)));"
+    `);
+  });
+
   it('adds imports in the correct order', () => {
     expect(
       t(`
