@@ -104,35 +104,29 @@ export default function transform(
     .forEach(replaceWithFirstValueFrom);
 
   importsAdded.forEach((importName) => {
-    const rxjsImport = root.find(j.ImportDeclaration, {
+    const rxjsImports = root.find(j.ImportDeclaration, {
       source: { value: 'rxjs' },
     });
 
-    if (rxjsImport.length) {
-      const importDeclaration = rxjsImport.get().value;
+    if (
+      rxjsImports.find(j.ImportSpecifier, { imported: { name: importName } })
+        .length
+    ) {
+      return;
+    }
 
-      if (
-        j.ImportDeclaration.check(importDeclaration) &&
-        importDeclaration.specifiers
-      ) {
-        if (
-          !importDeclaration.specifiers?.some(
-            (specifier) =>
-              j.ImportSpecifier.check(specifier) &&
-              j.Identifier.check(specifier.imported) &&
-              specifier.imported.name === importName,
-          )
-        ) {
-          importDeclaration.specifiers.push(
-            j.importSpecifier(j.identifier(importName)),
-          );
-        }
-      }
+    const specifier = j.importSpecifier(j.identifier(importName));
+    // Functions cannot be added to `import type { … }` or `import * as rxjs`
+    const rxjsImport = rxjsImports.filter(
+      ({ node }) =>
+        node.importKind !== 'type' &&
+        !node.specifiers?.some((s) => j.ImportNamespaceSpecifier.check(s)),
+    );
+
+    if (rxjsImport.length) {
+      rxjsImport.get().value.specifiers.push(specifier);
     } else {
-      const newImport = j.importDeclaration(
-        [j.importSpecifier(j.identifier(importName))],
-        j.literal('rxjs'),
-      );
+      const newImport = j.importDeclaration([specifier], j.literal('rxjs'));
 
       const rxjsOperatorsImport = root.find(j.ImportDeclaration, {
         source: { value: 'rxjs/operators' },
@@ -147,28 +141,27 @@ export default function transform(
   });
 
   ['first', 'take'].forEach((operator) => {
-    root
-      .find(j.ImportDeclaration, { source: { value: 'rxjs/operators' } })
-      .forEach((importPath) => {
-        const importDeclaration = importPath.value;
+    if (root.find(j.CallExpression, { callee: { name: operator } }).length) {
+      return;
+    }
 
-        if (
-          !root.find(j.CallExpression, { callee: { name: operator } }).length
-        ) {
-          const remainingSpecifiers = importDeclaration.specifiers?.filter(
-            (specifier) =>
-              j.ImportSpecifier.check(specifier) &&
-              j.Identifier.check(specifier.imported) &&
-              specifier.imported.name !== operator,
-          );
+    ['rxjs', 'rxjs/operators'].forEach((source) => {
+      root
+        .find(j.ImportDeclaration, { source: { value: source } })
+        .forEach((importPath) => {
+          const unused = j(importPath).find(j.ImportSpecifier, {
+            imported: { name: operator },
+          });
 
-          if (remainingSpecifiers?.length) {
-            importDeclaration.specifiers = remainingSpecifiers;
-          } else {
-            j(importPath).remove();
+          if (unused.length) {
+            unused.remove();
+
+            if (!importPath.value.specifiers?.length) {
+              j(importPath).remove();
+            }
           }
-        }
-      });
+        });
+    });
   });
 
   return root.toSource();
