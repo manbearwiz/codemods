@@ -171,6 +171,43 @@ export class MyOtherComponent implements OnInit, OnDestroy {
     `);
   });
 
+  it('should not touch a same-named property in another class', () => {
+    expect(
+      t(`
+export class A implements OnDestroy {
+  destroy$ = new Subject<void>();
+  a$ = this.x$.pipe(takeUntil(this.destroy$));
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+
+export class B implements OnDestroy {
+  destroy$ = new Subject<void>();
+  destroyed$ = this.destroy$.asObservable();
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "export class A {
+        a$ = this.x$.pipe(takeUntilDestroyed());
+      }
+
+      export class B implements OnDestroy {
+        destroy$ = new Subject<void>();
+        destroyed$ = this.destroy$.asObservable();
+
+        ngOnDestroy() {
+          this.destroy$.next();
+        }
+      }"
+    `);
+  });
+
   it('should handle multiple takeUntil calls in the multiple methods', () => {
     expect(
       t(`
@@ -370,6 +407,50 @@ export class MyComponent implements OnInit, OnDestroy {
         ngOnInit() {
           this.trigger$?.pipe(tap(x => console.log(x)), takeUntilDestroyed(this.destroyRef)).subscribe(() => doSomething());
         }
+      }"
+    `);
+  });
+
+  it('should keep a constructor that has parameters', () => {
+    expect(
+      t(`
+export class A implements OnDestroy {
+  destroy$: Subject<void>;
+  a$ = this.x$.pipe(takeUntil(this.destroy$));
+
+  constructor(private http: HttpClient) {
+    this.destroy$ = new Subject<void>();
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "export class A {
+        a$ = this.x$.pipe(takeUntilDestroyed());
+
+        constructor(private http: HttpClient) {}
+      }"
+    `);
+  });
+
+  it('should keep the other interfaces when removing OnDestroy', () => {
+    expect(
+      t(`
+export class A implements OnDestroy, ui.Widget {
+  destroy$ = new Subject<void>();
+  a$ = this.x$.pipe(takeUntil(this.destroy$));
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "export class A implements ui.Widget {
+        a$ = this.x$.pipe(takeUntilDestroyed());
       }"
     `);
   });
