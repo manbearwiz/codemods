@@ -560,6 +560,85 @@ export class A implements OnDestroy, ui.Widget {
     `);
   });
 
+  it('should only replace takeUntil when the property is not an existing stream', () => {
+    expect(
+      t(`
+import { Component, OnDestroy } from '@angular/core';
+import { takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+
+export class A implements OnDestroy {
+  closed$ = this.store.select(isClosed);
+  logout$ = this.auth.logout$;
+  shared$ = shared$ as Observable<void>;
+  destroy$ = new Subject<void>();
+
+  load() {
+    this.a$.pipe(takeUntil(this.closed$), takeUntil(this.destroy$)).subscribe();
+    this.b$.pipe(takeUntil(this.logout$)).subscribe();
+    this.c$.pipe(takeUntil(this.shared$)).subscribe();
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { Component, DestroyRef, inject } from '@angular/core';
+      import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+      import { takeUntil } from 'rxjs/operators';
+
+      export class A {
+        private readonly destroyRef = inject(DestroyRef);
+        closed$ = this.store.select(isClosed);
+        logout$ = this.auth.logout$;
+        shared$ = shared$ as Observable<void>;
+
+        load() {
+          this.a$.pipe(takeUntil(this.closed$), takeUntilDestroyed(this.destroyRef)).subscribe();
+          this.b$.pipe(takeUntil(this.logout$)).subscribe();
+          this.c$.pipe(takeUntil(this.shared$)).subscribe();
+        }
+      }"
+    `);
+  });
+
+  it('should replace a subject that is not created right away', () => {
+    expect(
+      t(`
+import { Component, OnDestroy } from '@angular/core';
+import { takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+
+export class A implements OnDestroy {
+  destroy1$: Subject<void> | undefined = undefined;
+  destroy2$ = new Subject() as Subject<void>;
+  destroy3$ = null;
+  a$ = this.x$.pipe(takeUntil(this.destroy1$));
+  b$ = this.x$.pipe(takeUntil(this.destroy2$));
+  c$ = this.x$.pipe(takeUntil(this.destroy3$));
+
+  ngOnDestroy() {
+    this.destroy1$.next();
+    this.destroy2$.next();
+    this.destroy3$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { Component } from '@angular/core';
+      import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+      import { Subject } from 'rxjs';
+
+      export class A {
+        a$ = this.x$.pipe(takeUntilDestroyed());
+        b$ = this.x$.pipe(takeUntilDestroyed());
+        c$ = this.x$.pipe(takeUntilDestroyed());
+      }"
+    `);
+  });
+
   it('should not modify the class if it does not implement OnDestroy', () => {
     expect(
       t(`
