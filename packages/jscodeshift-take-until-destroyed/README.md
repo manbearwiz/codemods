@@ -8,7 +8,6 @@
 
 This codemod automates the migration to Angular's new `takeUntilDestroyed` operator. It replaces `takeUntil` with `takeUntilDestroyed`, removes the destroyed notifier argument, and adds a `DestroyRef` when required.
 
-- [Installation](#installation)
 - [Usage](#usage)
   - [Examples](#examples)
     - [`takeUntil(this.destroy$)` to `takeUntilDestroyed(this.destroyRef)`](#takeuntilthisdestroy-to-takeuntildestroyedthisdestroyref)
@@ -17,28 +16,21 @@ This codemod automates the migration to Angular's new `takeUntilDestroyed` opera
 - [Contributing](#contributing)
 - [License](#license)
 
-## Installation
+## Usage
 
-To install the codemod, use `npm` or `yarn`:
+Run the codemod on the files or folders you want to change:
+
+```bash
+npx jscodeshift-take-until-destroyed src
+```
+
+Add `--dry --print` to preview the changes without saving them. Any other [jscodeshift option](https://github.com/facebook/jscodeshift#usage-cli) works too.
+
+To run it with `jscodeshift` yourself, install the package and pass the path to the transform:
 
 ```bash
 npm install --save-dev jscodeshift-take-until-destroyed
-# or
-yarn add --dev jscodeshift-take-until-destroyed
-```
-
-You'll also need [jscodeshift](https://github.com/facebook/jscodeshift), the framework powering this codemod:
-
-```bash
-npm install -g jscodeshift
-```
-
-## Usage
-
-Run the codemod using the `jscodeshift` CLI and specify the path to the files you want to transform:
-
-```bash
-jscodeshift -t ./node_modules/jscodeshift-take-until-destroyed/src/take-until-destroyed.ts src
+npx jscodeshift -t node_modules/jscodeshift-take-until-destroyed/src/take-until-destroyed.ts src
 ```
 
 ### Examples

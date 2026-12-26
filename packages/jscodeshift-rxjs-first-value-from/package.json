@@ -19,7 +19,9 @@
     "firstValueFrom",
     "lastValueFrom"
   ],
+  "bin": "bin/cli.js",
   "files": [
+    "bin",
     "src",
     "!src/**/*.spec.ts"
   ],
