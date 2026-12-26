@@ -113,6 +113,12 @@ export default function transform(file: FileInfo, api: API) {
       .forEach((declaration) => {
         j(declaration)
           .find(j.ImportSpecifier, { imported: { name: importSpecifier } })
+          .filter(
+            ({ node }) =>
+              !root
+                .find(j.Identifier, { name: `${node.local?.name}` })
+                .some((path) => !j.ImportSpecifier.check(path.parent.node)),
+          )
           .forEach((specifier) => {
             specifier.prune();
           });
@@ -164,6 +170,16 @@ export default function transform(file: FileInfo, api: API) {
         replaceTakeUntil(node, true);
       });
 
+      // Add this before removing OnDestroy, which may be the only Angular import
+      if (destroyPropertyNames.size) {
+        addImport(
+          root,
+          '@angular/core/rxjs-interop',
+          'takeUntilDestroyed',
+          '@angular/core',
+        );
+      }
+
       destroyPropertyNames.forEach((destroyPropertyName) => {
         j(classPath)
           .find(j.ClassProperty, { key: { name: destroyPropertyName } })
@@ -213,13 +229,7 @@ export default function transform(file: FileInfo, api: API) {
               j.Identifier.check(init.callee) &&
               init.callee.name === 'Subject'
             ) {
-              const subjectUnused = !j(classPath).find(j.Identifier, {
-                name: 'Subject',
-              }).length;
-
-              if (subjectUnused) {
-                removeImport(root, 'rxjs', 'Subject');
-              }
+              removeImport(root, 'rxjs', 'Subject');
             }
           });
 
@@ -281,12 +291,7 @@ export default function transform(file: FileInfo, api: API) {
       }
 
       if (destroyPropertyNames.size) {
-        addImport(
-          root,
-          '@angular/core/rxjs-interop',
-          'takeUntilDestroyed',
-          '@angular/core',
-        );
+        removeImport(root, 'rxjs', 'takeUntil');
         removeImport(root, 'rxjs/operators', 'takeUntil');
       }
     });

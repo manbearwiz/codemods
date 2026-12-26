@@ -80,6 +80,111 @@ export class MyComponent implements OnInit, OnDestroy {
     `);
   });
 
+  it('should import takeUntilDestroyed when OnDestroy is the only Angular import', () => {
+    expect(
+      t(`
+import { OnDestroy } from '@angular/core';
+import { takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+
+export class A implements OnDestroy {
+  destroy$ = new Subject<void>();
+
+  load() {
+    this.x$.pipe(takeUntil(this.destroy$)).subscribe();
+  }
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+      import { DestroyRef, inject } from "@angular/core";
+
+      export class A {
+        private readonly destroyRef = inject(DestroyRef);
+
+        load() {
+          this.x$.pipe(takeUntilDestroyed(this.destroyRef)).subscribe();
+        }
+      }"
+    `);
+  });
+
+  it('should remove takeUntil when it is imported from rxjs', () => {
+    expect(
+      t(`
+import { Component, OnDestroy } from '@angular/core';
+import { Subject, takeUntil, tap } from 'rxjs';
+
+export class A implements OnDestroy {
+  destroy$ = new Subject<void>();
+  a$ = this.x$.pipe(takeUntil(this.destroy$));
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { Component } from '@angular/core';
+      import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+      import { tap } from 'rxjs';
+
+      export class A {
+        a$ = this.x$.pipe(takeUntilDestroyed());
+      }"
+    `);
+  });
+
+  it('should keep imports that another class still uses', () => {
+    expect(
+      t(`
+import { Component, OnDestroy } from '@angular/core';
+import { takeUntil } from 'rxjs/operators';
+import { Subject } from 'rxjs';
+
+export class A implements OnDestroy {
+  destroy$ = new Subject<void>();
+  a$ = this.x$.pipe(takeUntil(this.destroy$));
+
+  ngOnDestroy() {
+    this.destroy$.next();
+  }
+}
+
+export class B extends Base implements OnDestroy {
+  stop$ = new Subject<void>();
+  b$ = this.x$.pipe(takeUntil(this.stop$));
+
+  ngOnDestroy() {
+    this.stop$.next();
+  }
+}
+      `),
+    ).toMatchInlineSnapshot(`
+      "import { Component, OnDestroy } from '@angular/core';
+      import { takeUntilDestroyed } from "@angular/core/rxjs-interop";
+      import { takeUntil } from 'rxjs/operators';
+      import { Subject } from 'rxjs';
+
+      export class A {
+        a$ = this.x$.pipe(takeUntilDestroyed());
+      }
+
+      export class B extends Base implements OnDestroy {
+        stop$ = new Subject<void>();
+        b$ = this.x$.pipe(takeUntil(this.stop$));
+
+        ngOnDestroy() {
+          this.stop$.next();
+        }
+      }"
+    `);
+  });
+
   it('should not add a destroyRef property if takeUntilDestroyed is only used in the constructor and property initializer', () => {
     expect(
       t(`
