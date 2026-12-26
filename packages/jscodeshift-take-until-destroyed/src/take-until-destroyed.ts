@@ -1,6 +1,7 @@
 import type {
   API,
   CallExpression,
+  ClassProperty,
   Expression,
   FileInfo,
   SpreadElement,
@@ -11,20 +12,37 @@ export default function transform(file: FileInfo, api: API) {
   const j = api.jscodeshift;
   const root = j(file.source);
   const destroyPropertyNames = new Set<string>();
+  const streamPropertyNames = new Set<string>();
+
+  const isDestroyTakeUntil = (
+    arg: SpreadElement | Expression,
+  ): arg is CallExpression =>
+    j.CallExpression.check(arg) &&
+    j.Identifier.check(arg.callee) &&
+    arg.callee.name === 'takeUntil' &&
+    arg.arguments.length === 1 &&
+    j.MemberExpression.check(arg.arguments[0]) &&
+    j.ThisExpression.check(arg.arguments[0].object) &&
+    !(
+      j.Identifier.check(arg.arguments[0].property) &&
+      streamPropertyNames.has(arg.arguments[0].property.name)
+    );
 
   const pipeWithTakeUntil = {
     callee: { property: { name: 'pipe' } },
     arguments: (args: (SpreadElement | Expression)[]) =>
-      args.some(
-        (arg) =>
-          j.CallExpression.check(arg) &&
-          j.Identifier.check(arg.callee) &&
-          arg.callee.name === 'takeUntil' &&
-          arg.arguments.length === 1 &&
-          j.MemberExpression.check(arg.arguments[0]) &&
-          j.ThisExpression.check(arg.arguments[0].object),
-      ),
+      args.some(isDestroyTakeUntil),
   } as const;
+
+  /** Whether a property starts as an existing stream, not a `new Subject()`. */
+  function isStream({ value }: ClassProperty) {
+    const init = j.TSAsExpression.check(value) ? value.expression : value;
+    return (
+      j.CallExpression.check(init) ||
+      j.MemberExpression.check(init) ||
+      (j.Identifier.check(init) && init.name !== 'undefined')
+    );
+  }
 
   function replaceTakeUntil(pipeNode: CallExpression, addDestroyRef = false) {
     if (
@@ -34,12 +52,7 @@ export default function transform(file: FileInfo, api: API) {
       j.Identifier.check(pipeNode.callee.property) &&
       pipeNode.callee.property.name === 'pipe'
     ) {
-      const takeUntilNode = pipeNode.arguments.find(
-        (arg): arg is CallExpression =>
-          j.CallExpression.check(arg) &&
-          j.Identifier.check(arg.callee) &&
-          arg.callee.name === 'takeUntil',
-      );
+      const takeUntilNode = pipeNode.arguments.find(isDestroyTakeUntil);
       const arg = takeUntilNode?.arguments[0];
       if (
         j.MemberExpression.check(arg) &&
@@ -142,6 +155,15 @@ export default function transform(file: FileInfo, api: API) {
     })
     .forEach((classPath) => {
       destroyPropertyNames.clear();
+      streamPropertyNames.clear();
+
+      j(classPath)
+        .find(j.ClassProperty)
+        .forEach(({ node }) => {
+          if (j.Identifier.check(node.key) && isStream(node)) {
+            streamPropertyNames.add(node.key.name);
+          }
+        });
 
       j(classPath)
         .find(j.ClassMethod, { key: { name: 'constructor' } })
