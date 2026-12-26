@@ -90,6 +90,22 @@ describe('ts-satisfies', () => {
     );
   });
 
+  it('handles a single type restriction', () => {
+    transformTest(
+      'const a: T = { a: 1 }, b: U = { a: 1 };',
+      'const a = { a: 1 } satisfies T, b: U = { a: 1 };',
+      { types: 'T' },
+    );
+  });
+
+  it('handles a single expression restriction', () => {
+    transformTest(
+      'const a: T = { a: 1 }, b = { a: 1 } as U;',
+      'const a: T = { a: 1 }, b = { a: 1 } satisfies U;',
+      { expressions: 'cast' },
+    );
+  });
+
   it('handles array types', () => {
     transformTest(
       'const a: T[] = [ { a: 1 } ];',
