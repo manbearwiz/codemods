@@ -87,6 +87,14 @@ function restrictTypeAnnotation(
   });
 }
 
+/** jscodeshift only passes a list when an option is given more than once. */
+function toList(option: unknown): string[] | null {
+  if (typeof option === 'string') {
+    return [option];
+  }
+  return Array.isArray(option) ? option : null;
+}
+
 export default function transform(
   file: FileInfo,
   api: API,
@@ -94,12 +102,11 @@ export default function transform(
 ): string | undefined {
   const j = api.jscodeshift;
   const root = j(file.source);
-  const typeRestriction = Array.isArray(options['types'])
-    ? (options['types'] as string[])
-    : null;
-  const expressionRestriction = Array.isArray(options['expressions'])
-    ? (options['expressions'] as string[])
-    : ['declaration', 'cast'];
+  const typeRestriction = toList(options['types']);
+  const expressionRestriction = toList(options['expressions']) ?? [
+    'declaration',
+    'cast',
+  ];
 
   [
     root.find(j.ObjectExpression),
