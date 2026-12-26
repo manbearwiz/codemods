@@ -135,6 +135,8 @@ export default function transform(file: FileInfo, api: API) {
         ) ?? false,
     })
     .forEach((classPath) => {
+      destroyPropertyNames.clear();
+
       j(classPath)
         .find(j.ClassMethod, { key: { name: 'constructor' } })
         .forEach((path) => {
@@ -194,7 +196,10 @@ export default function transform(file: FileInfo, api: API) {
                         init = path.node.expression.right;
                       }
                       path.prune();
-                      if (!path.parent?.node.body.body.length) {
+                      if (
+                        !path.parent?.node.body.body.length &&
+                        !path.parent?.node.params.length
+                      ) {
                         path.parent.prune();
                       }
                     });
@@ -242,8 +247,10 @@ export default function transform(file: FileInfo, api: API) {
                 classPath.node.implements?.filter(
                   (impl): impl is TSExpressionWithTypeArguments =>
                     j.TSExpressionWithTypeArguments.check(impl) &&
-                    j.Identifier.check(impl.expression) &&
-                    impl.expression.name !== 'OnDestroy',
+                    !(
+                      j.Identifier.check(impl.expression) &&
+                      impl.expression.name === 'OnDestroy'
+                    ),
                 ) ?? [];
               removeImport(root, '@angular/core', 'OnDestroy');
             }
